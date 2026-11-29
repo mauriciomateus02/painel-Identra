@@ -7,7 +7,6 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 export function createCognitoVerifier({
   userPoolId,
   clientId,
-  tokenUse = 'access',
 }) {
   if (!userPoolId || !clientId) {
     throw new Error('COGNITO_USER_POOL_ID and COGNITO_APP_CLIENT_ID are required');
@@ -15,7 +14,7 @@ export function createCognitoVerifier({
 
   return CognitoJwtVerifier.create({
     userPoolId,
-    tokenUse,
+    tokenUse: 'access',
     clientId,
   });
 }
@@ -26,18 +25,29 @@ export function createCognitoVerifier({
 export function requireCognitoAuth(verifier) {
   return async (req, res, next) => {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Missing or malformed Authorization Bearer token',
-      });
+    let token = req.session?.accessToken;
+
+    if (authHeader) {
+      if (!authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+          error: 'Unauthorized',
+          message: 'Missing or malformed Authorization Bearer token',
+        });
+      }
+
+      token = authHeader.slice('Bearer '.length).trim();
+      if (!token) {
+        return res.status(401).json({
+          error: 'Unauthorized',
+          message: 'Empty Bearer token',
+        });
+      }
     }
 
-    const token = authHeader.slice('Bearer '.length).trim();
     if (!token) {
       return res.status(401).json({
         error: 'Unauthorized',
-        message: 'Empty Bearer token',
+        message: 'Authentication required',
       });
     }
 
@@ -45,11 +55,10 @@ export function requireCognitoAuth(verifier) {
       const payload = await verifier.verify(token);
       req.user = payload;
       return next();
-    } catch (err) {
+    } catch {
       return res.status(401).json({
         error: 'Unauthorized',
         message: 'Invalid or expired Cognito token',
-        detail: err?.message ?? 'Token verification failed',
       });
     }
   };
