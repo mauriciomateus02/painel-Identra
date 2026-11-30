@@ -1,8 +1,8 @@
 const members = [
-  { name: 'Mauricio Mateus', initials: 'MM' },
-  { name: 'Kais', initials: 'K' },
-  { name: 'Felipe', initials: 'F' },
-  { name: 'Jefferson', initials: 'J' },
+  { name: 'Felipe Gabriel', initials: 'FG' },
+  { name: 'Jefferson Silva', initials: 'JS' },
+  { name: 'Lucas Fernando', initials: 'LF' },
+  { name: 'Mauricio Santos', initials: 'MS' },
 ];
 
 export default function TeamPage() {
