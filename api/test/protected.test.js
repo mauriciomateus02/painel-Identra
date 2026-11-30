@@ -185,6 +185,7 @@ describe('API Protegida - Validação de Token Cognito', () => {
       oidcClient,
       sessionSecret,
     });
+
     const agent = request.agent(app);
 
     const login = await agent.get('/auth/login').expect(302);
@@ -198,6 +199,26 @@ describe('API Protegida - Validação de Token Cognito', () => {
     expect(callback.body.code).toBe('invalid_scope');
     expect(callback.body.message).toMatch(/scopes are not enabled/i);
     expect(oidcClient.callback).not.toHaveBeenCalled();
+  });
+
+  it('solicita somente os escopos explicitamente configurados', async () => {
+    const oidcClient = {
+      authorizationUrl: vi.fn(
+        (params) =>
+          `https://cognito.example/authorize?${new URLSearchParams(params)}`,
+      ),
+    };
+    const app = createApp({
+      verifier: { verify: vi.fn() },
+      oidcClient,
+      sessionSecret,
+      scope: 'openid email aws.cognito.signin.user.admin',
+    });
+
+    const login = await request(app).get('/auth/login').expect(302);
+    expect(new URL(login.headers.location).searchParams.get('scope')).toBe(
+      'openid email aws.cognito.signin.user.admin',
+    );
   });
 
   it('explica invalid_grant sem expor detalhes do erro do token endpoint', async () => {

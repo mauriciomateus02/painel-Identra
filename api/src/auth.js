@@ -22,12 +22,12 @@ export function createCognitoVerifier({
 /**
  * Express middleware that requires a valid Bearer JWT issued by Amazon Cognito.
  */
-export function requireCognitoAuth(verifier) {
+export function requireCognitoAuth(verifier, { sessionOnly = false } = {}) {
   return async (req, res, next) => {
     const authHeader = req.headers.authorization;
     let token = req.session?.accessToken;
 
-    if (authHeader) {
+    if (!sessionOnly && authHeader) {
       if (!authHeader.startsWith('Bearer ')) {
         return res.status(401).json({
           error: 'Unauthorized',
@@ -54,6 +54,7 @@ export function requireCognitoAuth(verifier) {
     try {
       const payload = await verifier.verify(token);
       req.user = payload;
+      req.authToken = token;
       return next();
     } catch {
       return res.status(401).json({
