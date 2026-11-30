@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 import { createApp } from './app.js';
 import { createCognitoVerifier } from './auth.js';
 import { createCognitoOidcClient } from './cognito.js';
@@ -19,6 +20,7 @@ const callbackUrl =
 const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5174';
 
 const verifier = createCognitoVerifier({ userPoolId, clientId });
+const cognitoClient = new CognitoIdentityProviderClient({ region });
 const issuerUrl =
   process.env.COGNITO_AUTHORITY ??
   `https://cognito-idp.${region}.amazonaws.com/${userPoolId}`;
@@ -52,6 +54,7 @@ const app = createApp({
   callbackUrl,
   frontendUrl,
   cognitoLogoutUrl: cognitoLogoutUrl.toString(),
+  cognitoClient,
 });
 
 app.listen(port, () => {

@@ -3,6 +3,7 @@ import cors from 'cors';
 import session from 'express-session';
 import { generators } from 'openid-client';
 import { requireCognitoAuth } from './auth.js';
+import { createTotpRouter } from './totp.js';
 
 /**
  * Builds the Express application with Cognito login and protected routes.
@@ -17,6 +18,7 @@ export function createApp({
   frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5174',
   scope = process.env.COGNITO_SCOPE || 'openid email',
   cognitoLogoutUrl = process.env.COGNITO_LOGOUT_URL,
+  cognitoClient,
 }) {
   if (!sessionSecret) {
     throw new Error('SESSION_SECRET is required');
@@ -243,6 +245,8 @@ export function createApp({
       });
     }
   });
+
+  app.use('/auth/totp', createTotpRouter({ verifier, cognitoClient }));
 
   app.post('/auth/logout', (req, res) => {
     if (!cognitoLogoutUrl) {

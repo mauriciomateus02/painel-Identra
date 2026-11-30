@@ -81,7 +81,18 @@ No console AWS, acesse Amazon Cognito → User Pools e selecione o User Pool cri
 - Configure o domínio do Cognito para o Managed Login.
 Não inclua Client Secret no código frontend. Um segredo inserido em JavaScript entregue ao navegador pode ser extraído pelo usuário.
 
-### 3.2 URLs de callback e logout
+### 3.2 MFA TOTP opcional pela aplicação
+
+No console do Amazon Cognito, abra o User Pool e acesse **Sign-in → Multi-factor authentication**:
+
+1. Defina MFA como **Optional** e habilite **Authenticator apps**.
+2. Em **App integration → App clients → Login pages → Allowed OAuth scopes**, habilite `aws.cognito.signin.user.admin`. Esse escopo permite que a API consulte e configure os métodos MFA do usuário autenticado.
+3. Configure `COGNITO_SCOPE=openid email aws.cognito.signin.user.admin` no `api/.env`. A API solicita exatamente os escopos configurados; não inclua o escopo administrativo antes de habilitá-lo no App Client.
+4. Entre no sistema e abra a página protegida **Autenticador**. Gere o QR Code, escaneie-o com o Google Authenticator ou outro aplicativo TOTP e informe o código de seis dígitos para confirmar.
+
+O cadastro é opcional: a API só ativa TOTP como método preferencial após a confirmação do código. O Cognito gera e mantém um segredo individual por usuário; a API o usa para produzir a URI de provisioning e não o grava em logs ou armazenamento persistente. O Cognito solicitará o código nos próximos logins. Se o escopo for habilitado enquanto uma sessão estiver ativa, saia e entre novamente para receber um Access Token com a permissão necessária.
+
+### 3.3 URLs de callback e logout
 
 Para este projeto, o callback fica na API (porta 3001) e o logout retorna ao frontend:
 
@@ -92,7 +103,7 @@ Logout URL:   http://localhost:5174/
 
 As URLs utilizadas nas requisições OAuth devem corresponder exatamente às cadastradas no App Client. Em produção, substitua localhost por URLs HTTPS da aplicação.
 
-### 3.3 Dados necessários para a aplicação
+### 3.4 Dados necessários para a aplicação
 
 ```
 COGNITO_DOMAIN=https://<dominio-configurado>.auth.<regiao>.amazoncognito.com

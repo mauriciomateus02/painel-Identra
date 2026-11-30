@@ -1,68 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(
   /\/$/,
   '',
 );
 
-export default function HomePage() {
-  const [user, setUser] = useState(null);
-  const [loadingSession, setLoadingSession] = useState(true);
-  const [authError, setAuthError] = useState('');
+export default function HomePage({
+  authStatus,
+  user,
+  authError,
+  onSignIn,
+  onSignOut,
+  onNavigate,
+  onRetrySession,
+}) {
   const [apiResult, setApiResult] = useState(null);
   const [loadingApi, setLoadingApi] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadSession() {
-      try {
-        const response = await fetch(`${API_URL}/auth/session`, {
-          credentials: 'include',
-        });
-
-        if (response.status === 401) {
-          return;
-        }
-        if (!response.ok) {
-          throw new Error('Não foi possível verificar a sessão.');
-        }
-
-        const data = await response.json();
-        if (active) setUser(data.user);
-      } catch (error) {
-        if (active) setAuthError(error.message);
-      } finally {
-        if (active) setLoadingSession(false);
-      }
-    }
-
-    loadSession();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  function signIn() {
-    window.location.assign(`${API_URL}/auth/login`);
-  }
-
-  async function signOut() {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'Não foi possível encerrar a sessão.');
-      }
-      window.location.assign(data.logoutUrl);
-    } catch (error) {
-      setAuthError(error.message);
-    }
-  }
 
   async function callApi(path, mode = 'with-session') {
     setLoadingApi(true);
@@ -99,18 +52,62 @@ export default function HomePage() {
   return (
     <>
       <section className="page-intro home-intro">
-        <p className="eyebrow">SISTEMAS DISTRIBUÍDOS • TEMA 9</p>
-        <h1>Autenticação distribuída com Amazon Cognito</h1>
+        <p className="eyebrow">IDENTRA • PORTAL DO PROJETO</p>
+        <h1>
+          {user
+            ? `Bem-vindo${user.username ? `, ${user.username}` : ''}`
+            : 'Autenticação segura para o IDENTRA'}
+        </h1>
         <p>
-          Login seguro, tokens JWT e proteção de recursos em uma aplicação
-          distribuída.
+          Consulte as tecnologias e conheça a equipe. As áreas internas ficam
+          disponíveis após entrar com sua conta.
         </p>
+      </section>
+
+      <section className="technology-grid home-shortcuts" aria-label="Acesso rápido">
+        <article className="info-card">
+          <span className="info-icon" aria-hidden="true">01</span>
+          <p className="eyebrow">ÁREA PROTEGIDA</p>
+          <h2>Tecnologias utilizadas</h2>
+          <p>
+            Veja como Cognito, OAuth 2.0, PKCE e JWT trabalham juntos no
+            projeto.
+          </p>
+          <button onClick={() => onNavigate('tecnologia')}>
+            Acessar tecnologias
+          </button>
+        </article>
+        <article className="info-card">
+          <span className="info-icon" aria-hidden="true">02</span>
+          <p className="eyebrow">ÁREA PROTEGIDA</p>
+          <h2>Integrantes</h2>
+          <p>Conheça as pessoas responsáveis pelo desenvolvimento do projeto.</p>
+          <button onClick={() => onNavigate('integrantes')}>
+            Acessar integrantes
+          </button>
+        </article>
+        <article className="info-card">
+          <span className="info-icon" aria-hidden="true">03</span>
+          <p className="eyebrow">SEGURANÇA OPCIONAL</p>
+          <h2>Google Authenticator</h2>
+          <p>
+            Configure um segundo fator de autenticação com QR Code na sua conta.
+          </p>
+          <button onClick={() => onNavigate('autenticador')}>
+            Configurar autenticador
+          </button>
+        </article>
       </section>
 
       <section className="card">
         <h2>1. Sessão e Login (Managed Login)</h2>
-        {loadingSession ? (
+        {authStatus === 'loading' ? (
           <p>Verificando sessão...</p>
+        ) : authStatus === 'error' ? (
+          <div className="actions">
+            <p role="alert">{authError}</p>
+            <button onClick={onRetrySession}>Tentar verificar novamente</button>
+          </div>
         ) : user ? (
           <div>
             <p className="badge success">Autenticado via Amazon Cognito</p>
@@ -127,7 +124,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="actions logout-actions">
-              <button className="danger" onClick={signOut}>
+              <button className="danger" onClick={onSignOut}>
                 Sair (Logout Local + Cognito)
               </button>
             </div>
@@ -135,12 +132,12 @@ export default function HomePage() {
         ) : (
           <div className="actions">
             <p>Você não está autenticado.</p>
-            <button className="primary" onClick={signIn}>
+            <button className="primary" onClick={onSignIn}>
               Entrar / Cadastrar (Cognito Managed Login)
             </button>
           </div>
         )}
-        {authError && (
+        {authError && authStatus !== 'error' && (
           <div className="card error" role="alert">
             <strong>Erro de autenticação:</strong> {authError}
           </div>
