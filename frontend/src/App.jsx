@@ -4,7 +4,7 @@ import TechnologyPage from './pages/TechnologyPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import TotpPage from './pages/TotpPage.jsx';
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(
+const API_URL = (import.meta.env.VITE_API_URL).replace(
   /\/$/,
   '',
 );
