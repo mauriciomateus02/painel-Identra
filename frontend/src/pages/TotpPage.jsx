@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(
+const API_URL = (import.meta.env.VITE_API_URL).replace(
   /\/$/,
   '',
 );
@@ -20,6 +20,7 @@ async function requestJson(path, options = {}) {
 
 export default function TotpPage() {
   const [status, setStatus] = useState('loading');
+  const [statusRefresh, setStatusRefresh] = useState(0);
   const [enabled, setEnabled] = useState(false);
   const [preferred, setPreferred] = useState(false);
   const [otpauthUri, setOtpauthUri] = useState('');
@@ -46,7 +47,15 @@ export default function TotpPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [statusRefresh]);
+
+  function refreshStatus() {
+    setStatus('loading');
+    setError('');
+    setOtpauthUri('');
+    setUserCode('');
+    setStatusRefresh((attempt) => attempt + 1);
+  }
 
   async function beginSetup() {
     setBusy(true);
@@ -180,6 +189,11 @@ export default function TotpPage() {
               </div>
             )}
           </>
+        )}
+        {status !== 'loading' && (
+          <button type="button" onClick={refreshStatus}>
+            Atualizar status do Cognito
+          </button>
         )}
       </section>
     </>

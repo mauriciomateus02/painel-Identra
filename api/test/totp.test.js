@@ -77,6 +77,24 @@ describe('API TOTP', () => {
       .expect(401);
   });
 
+  it.each([
+    {
+      UserMFASettingList: ['SOFTWARE_TOKEN_MFA'],
+      PreferredMfaSetting: 'SOFTWARE_TOKEN_MFA',
+    },
+    {
+      UserMFASettingList: [],
+      PreferredMfaSetting: 'SOFTWARE_TOKEN_MFA',
+    },
+  ])('reconhece TOTP que já está configurado no Cognito', async (user) => {
+    const cognitoClient = { send: vi.fn().mockResolvedValue(user) };
+    const { agent } = await createAuthenticatedAgent(cognitoClient);
+
+    await agent
+      .get('/auth/totp/status')
+      .expect(200, { enabled: true, preferred: true });
+  });
+
   it('verifica o código antes de ativar TOTP como método preferencial', async () => {
     const cognitoClient = {
       send: vi.fn(async (command) => {

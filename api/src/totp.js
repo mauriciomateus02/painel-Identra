@@ -73,9 +73,10 @@ export function createTotpRouter({ verifier, cognitoClient }) {
         new GetUserCommand({ AccessToken: req.authToken }),
       );
       const methods = user.UserMFASettingList ?? [];
+      const preferred = user.PreferredMfaSetting === TOTP_SETTING;
       return res.json({
-        enabled: methods.includes(TOTP_SETTING),
-        preferred: user.PreferredMfaSetting === TOTP_SETTING,
+        enabled: methods.includes(TOTP_SETTING) || preferred,
+        preferred,
       });
     } catch (error) {
       return respondToCognitoError(res, error, 'status check');
